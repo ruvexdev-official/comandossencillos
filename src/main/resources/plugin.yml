@@ -1,5 +1,5 @@
 name: ComandosSencillos
-version: 1.1.0
+version: 1.0.0
 main: com.comandossencillos.ComandosSencillos
 api-version: '26.1.2'
 description: TPA, mensajes privados, homes y gestión de comandos sin plugin de permisos.
@@ -58,6 +58,3 @@ commands:
   gestioncomandos:
     usage: "/gestioncomandos"
     description: "Activa o desactiva comandos (OP)"
-  bando:
-    usage: "/bando crear <id> <color> [nombre] | borrar <id> | asignar <jugador> <id> | quitar <jugador> | lista"
-    description: "Gestiona los bandos (OP)"

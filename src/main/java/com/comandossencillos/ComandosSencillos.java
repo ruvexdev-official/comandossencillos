@@ -34,7 +34,6 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
     private Mensajes mensajes;
     private Casas casas;
     private MenuGestion menu;
-    private Bandos bandos;
 
     @Override
     public void onEnable() {
@@ -47,14 +46,12 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
         mensajes = new Mensajes();
         casas = new Casas(this, teletransporte);
         menu = new MenuGestion(this);
-        bandos = new Bandos(this);
-        bandos.refrescar();
 
         for (String nombre : getDescription().getCommands().keySet()) {
             getCommand(nombre).setExecutor(this);
             getCommand(nombre).setTabCompleter(this);
         }
-        for (Listener l : new Listener[]{this, teletransporte, tpa, mensajes, menu, bandos}) {
+        for (Listener l : new Listener[]{this, teletransporte, tpa, mensajes, menu}) {
             getServer().getPluginManager().registerEvents(l, this);
         }
     }
@@ -118,7 +115,7 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
     @Override
     public boolean onCommand(CommandSender emisor, Command comando, String etiqueta, String[] args) {
         String nombre = comando.getName();
-        if (nombre.equals("gestioncomandos") || nombre.equals("setspawn") || nombre.equals("bando")) {
+        if (nombre.equals("gestioncomandos") || nombre.equals("setspawn")) {
             if (!emisor.isOp()) {
                 error(emisor, "Solo los OP pueden usar este comando.");
                 return true;
@@ -130,7 +127,6 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
 
         if (CHOCAN_CON_VANILLA.contains(nombre)) return mensajes.enviar(emisor, args);
         if (nombre.equals("r")) return mensajes.responder(emisor, args);
-        if (nombre.equals("bando")) return bandos.comando(emisor, args);
 
         if (!(emisor instanceof Player jugador)) {
             error(emisor, "Este comando solo se puede usar dentro del juego.");
@@ -162,9 +158,7 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
         String inicio = args[args.length - 1].toLowerCase(Locale.ROOT);
         List<String> opciones = new ArrayList<>();
         String nombre = comando.getName();
-        if (nombre.equals("bando")) {
-            if (emisor.isOp()) opciones.addAll(bandos.completar(args));
-        } else if (args.length == 1 && (nombre.equals("home") || nombre.equals("delhome"))
+        if (args.length == 1 && (nombre.equals("home") || nombre.equals("delhome"))
                 && emisor instanceof Player p) {
             opciones.addAll(casas.nombres(p));
         } else if (args.length == 1 && (nombre.startsWith("tpa") || nombre.equals("tpdeny")
@@ -195,7 +189,7 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
         e.getCommands().removeIf(etiqueta -> {
             String base = etiqueta.substring(etiqueta.indexOf(':') + 1);
             if (!propios.contains(base)) return false;
-            if (base.equals("gestioncomandos") || base.equals("setspawn") || base.equals("bando")) return !op;
+            if (base.equals("gestioncomandos") || base.equals("setspawn")) return !op;
             return !activo(base);
         });
     }
