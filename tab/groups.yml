@@ -1,0 +1,5 @@
+_DEFAULT_:
+  tabprefix: "%murcialand_prefijo%&f"
+  tagprefix: "%murcialand_prefijo%&f"
+  tabsuffix: ""
+  tagsuffix: ""

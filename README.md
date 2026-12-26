@@ -12,7 +12,7 @@ El `.jar` queda en `build/libs/`. Cópialo a `plugins/` y reinicia el servidor.
 Jugadores: /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle,
 /msg, /tell, /w, /r, /home, /sethome, /delhome, /homes, /spawn, /back
 
-Solo OP: /gestioncomandos, /setspawn
+Solo OP: /gestioncomandos, /setspawn, /bando (crear, borrar, asignar, quitar, lista)
 
 ## Notas
 - Desactivar un comando lo desactiva para todos, también para los OP.

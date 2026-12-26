@@ -40,7 +40,36 @@ final class Bandos implements Listener {
         COLORES.put("negro", NamedTextColor.BLACK);
     }
 
+    record Ficha(String id, String nombre, String color) {}
+
     private final ComandosSencillos plugin;
+    /** Copia en memoria para los placeholders, que pueden consultarse fuera del hilo principal. */
+    private volatile Map<UUID, Ficha> fichas = Map.of();
+
+    Ficha ficha(UUID jugador) { return fichas.get(jugador); }
+
+    private void actualizarFichas() {
+        Map<UUID, Ficha> nuevas = new java.util.HashMap<>();
+        for (String uuid : claves("miembros")) {
+            String id = plugin.datos().getString("miembros." + uuid);
+            NamedTextColor color = COLORES.getOrDefault(
+                    plugin.datos().getString("bandos." + id + ".color"), NamedTextColor.WHITE);
+            nuevas.put(UUID.fromString(uuid), new Ficha(id,
+                    plugin.datos().getString("bandos." + id + ".nombre", id), codigo(color)));
+        }
+        fichas = nuevas;
+    }
+
+    private static String codigo(NamedTextColor c) {
+        // El orden de esta cadena es el de los códigos de color de Minecraft (0-f).
+        List<NamedTextColor> orden = List.of(NamedTextColor.BLACK, NamedTextColor.DARK_BLUE,
+                NamedTextColor.DARK_GREEN, NamedTextColor.DARK_AQUA, NamedTextColor.DARK_RED,
+                NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.GRAY,
+                NamedTextColor.DARK_GRAY, NamedTextColor.BLUE, NamedTextColor.GREEN,
+                NamedTextColor.AQUA, NamedTextColor.RED, NamedTextColor.LIGHT_PURPLE,
+                NamedTextColor.YELLOW, NamedTextColor.WHITE);
+        return "§" + "0123456789abcdef".charAt(orden.indexOf(c));
+    }
 
     Bandos(ComandosSencillos plugin) { this.plugin = plugin; }
 
@@ -51,10 +80,14 @@ final class Bandos implements Listener {
 
     /** Reconstruye todos los equipos a partir de datos.yml. */
     void refrescar() {
+        actualizarFichas();
         Scoreboard marcador = Bukkit.getScoreboardManager().getMainScoreboard();
         for (Team t : new ArrayList<>(marcador.getTeams())) {
             if (t.getName().startsWith(EQUIPO)) t.unregister();
         }
+        // Con TAB y PlaceholderAPI, el prefijo lo pinta TAB.
+        if (Bukkit.getPluginManager().getPlugin("TAB") != null
+                && Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) return;
         for (String id : claves("bandos")) {
             Team t = marcador.registerNewTeam(EQUIPO + id);
             NamedTextColor color = COLORES.getOrDefault(
