@@ -4,6 +4,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.event.EventHandler;
@@ -43,6 +45,7 @@ final class Bandos implements Listener {
     record Ficha(String id, String nombre, String color) {}
 
     private final ComandosSencillos plugin;
+    private final Teletransporte tp;
     /** Copia en memoria para los placeholders, que pueden consultarse fuera del hilo principal. */
     private volatile Map<UUID, Ficha> fichas = Map.of();
 
@@ -71,7 +74,58 @@ final class Bandos implements Listener {
         return "§" + "0123456789abcdef".charAt(orden.indexOf(c));
     }
 
-    Bandos(ComandosSencillos plugin) { this.plugin = plugin; }
+    Bandos(ComandosSencillos plugin, Teletransporte tp) {
+        this.plugin = plugin;
+        this.tp = tp;
+    }
+
+    boolean mismoBando(UUID a, UUID b) {
+        Ficha fa = ficha(a), fb = ficha(b);
+        return fa != null && fb != null && fa.id().equals(fb.id());
+    }
+
+    private boolean esLider(Player p, String id) {
+        return p.getUniqueId().toString().equals(plugin.datos().getString("bandos." + id + ".lider"));
+    }
+
+    private void quitarLiderazgo(UUID jugador) {
+        for (String id : claves("bandos")) {
+            if (jugador.toString().equals(plugin.datos().getString("bandos." + id + ".lider"))) {
+                plugin.datos().set("bandos." + id + ".lider", null);
+            }
+        }
+    }
+
+    void irBase(Player p) {
+        Ficha f = ficha(p.getUniqueId());
+        if (f == null) {
+            error(p, "No perteneces a ningún bando.");
+            return;
+        }
+        Location base = plugin.leerLugar("bandos." + f.id() + ".base");
+        if (base == null) error(p, "Tu bando todavía no tiene base.");
+        else tp.ir(p, () -> base);
+    }
+
+    /** /setbase y /delbase: el líder sobre su bando; un OP sobre cualquiera. */
+    void cambiarBase(Player p, String[] args, boolean borrar) {
+        Ficha f = ficha(p.getUniqueId());
+        String id = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : f == null ? null : f.id();
+        if (id == null || !claves("bandos").contains(id)) {
+            error(p, "Ese bando no existe o no perteneces a ninguno.");
+        } else if (!p.isOp() && !esLider(p, id)) {
+            error(p, "Solo el líder del bando puede cambiar la base.");
+        } else if (borrar) {
+            plugin.datos().set("bandos." + id + ".base", null);
+            plugin.guardar();
+            ok(p, "Base borrada.");
+        } else {
+            plugin.guardarLugar("bandos." + id + ".base", p.getLocation());
+            ok(p, "Base del bando " + id + " guardada.");
+        }
+    }
+
+    List<String> ids() { return claves("bandos"); }
 
     private List<String> claves(String ruta) {
         ConfigurationSection s = plugin.datos().getConfigurationSection(ruta);
@@ -147,6 +201,9 @@ final class Bandos implements Listener {
                 if (p == null) error(s, "Ese jugador nunca ha entrado al servidor.");
                 else if (!claves("bandos").contains(id)) error(s, "Ese bando no existe.");
                 else {
+                    if (!id.equals(plugin.datos().getString("miembros." + p.getUniqueId()))) {
+                        quitarLiderazgo(p.getUniqueId());
+                    }
                     plugin.datos().set("miembros." + p.getUniqueId(), id);
                     aplicar();
                     ok(s, p.getName() + " asignado al bando " + id + ".");
@@ -158,9 +215,25 @@ final class Bandos implements Listener {
                 if (p == null || !claves("miembros").contains(p.getUniqueId().toString())) {
                     error(s, "Ese jugador no está en ningún bando.");
                 } else {
+                    quitarLiderazgo(p.getUniqueId());
                     plugin.datos().set("miembros." + p.getUniqueId(), null);
                     aplicar();
                     ok(s, p.getName() + " ya no tiene bando.");
+                }
+            }
+            case "lider" -> {
+                if (args.length != 3) return false;
+                String id = args[1].toLowerCase(Locale.ROOT);
+                OfflinePlayer p = buscar(args[2]);
+                if (!claves("bandos").contains(id)) error(s, "Ese bando no existe.");
+                else if (p == null) error(s, "Ese jugador nunca ha entrado al servidor.");
+                else {
+                    // Si venía de otro bando, deja de ser líder allí y pasa a este.
+                    quitarLiderazgo(p.getUniqueId());
+                    plugin.datos().set("miembros." + p.getUniqueId(), id);
+                    plugin.datos().set("bandos." + id + ".lider", p.getUniqueId().toString());
+                    aplicar();
+                    ok(s, p.getName() + " es el líder del bando " + id + ".");
                 }
             }
             case "lista" -> {
@@ -169,7 +242,9 @@ final class Bandos implements Listener {
                     List<String> miembros = new ArrayList<>();
                     for (String uuid : claves("miembros")) {
                         if (id.equals(plugin.datos().getString("miembros." + uuid))) {
-                            miembros.add(Bukkit.getOfflinePlayer(UUID.fromString(uuid)).getName());
+                            boolean lider = uuid.equals(plugin.datos().getString("bandos." + id + ".lider"));
+                            miembros.add((lider ? "★ " : "")
+                                    + Bukkit.getOfflinePlayer(UUID.fromString(uuid)).getName());
                         }
                     }
                     ok(s, id + " (" + plugin.datos().getString("bandos." + id + ".nombre") + "): "
@@ -192,9 +267,14 @@ final class Bandos implements Listener {
     }
 
     List<String> completar(String[] args) {
-        if (args.length == 1) return new ArrayList<>(List.of("crear", "borrar", "asignar", "quitar", "lista"));
+        if (args.length == 1) return new ArrayList<>(List.of("crear", "borrar", "asignar", "quitar", "lider", "lista"));
         String accion = args[0].toLowerCase(Locale.ROOT);
-        if (args.length == 2 && accion.equals("borrar")) return claves("bandos");
+        if (args.length == 2 && (accion.equals("borrar") || accion.equals("lider"))) return claves("bandos");
+        if (args.length == 3 && accion.equals("lider")) {
+            List<String> nombres = new ArrayList<>();
+            Bukkit.getOnlinePlayers().forEach(p -> nombres.add(p.getName()));
+            return nombres;
+        }
         if (args.length == 2 && (accion.equals("asignar") || accion.equals("quitar"))) {
             List<String> nombres = new ArrayList<>();
             Bukkit.getOnlinePlayers().forEach(p -> nombres.add(p.getName()));

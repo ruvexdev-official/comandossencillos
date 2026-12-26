@@ -1,5 +1,5 @@
 name: ComandosSencillos
-version: 1.2.0
+version: 1.3.0
 main: com.comandossencillos.ComandosSencillos
 api-version: '26.1.2'
 softdepend: [PlaceholderAPI, TAB]
@@ -60,5 +60,14 @@ commands:
     usage: "/gestioncomandos"
     description: "Activa o desactiva comandos (OP)"
   bando:
-    usage: "/bando crear <id> <color> [nombre] | borrar <id> | asignar <jugador> <id> | quitar <jugador> | lista"
+    usage: "/bando crear <id> <color> [nombre] | borrar <id> | asignar <jugador> <id> | quitar <jugador> | lider <id> <jugador> | lista"
     description: "Gestiona los bandos (OP)"
+  base:
+    usage: "/base"
+    description: "Ve a la base de tu bando"
+  setbase:
+    usage: "/setbase"
+    description: "Fija la base de tu bando (líder)"
+  delbase:
+    usage: "/delbase"
+    description: "Borra la base de tu bando (líder)"

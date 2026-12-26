@@ -43,11 +43,11 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
         datos = YamlConfiguration.loadConfiguration(archivo);
 
         teletransporte = new Teletransporte(this);
-        tpa = new Tpa(this, teletransporte);
+        bandos = new Bandos(this, teletransporte);
+        tpa = new Tpa(this, teletransporte, bandos);
         mensajes = new Mensajes();
         casas = new Casas(this, teletransporte);
         menu = new MenuGestion(this);
-        bandos = new Bandos(this);
         bandos.refrescar();
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new Placeholders(bandos).register();
@@ -77,6 +77,7 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
         return switch (comando) {
             case "tell", "w" -> "msg";
             case "homes" -> "home";
+            case "setbase", "delbase" -> "base";
             default -> comando;
         };
     }
@@ -154,6 +155,9 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
             case "spawn" -> casas.spawn(jugador);
             case "setspawn" -> casas.fijarSpawn(jugador);
             case "back" -> teletransporte.volver(jugador);
+            case "base" -> bandos.irBase(jugador);
+            case "setbase" -> bandos.cambiarBase(jugador, args, false);
+            case "delbase" -> bandos.cambiarBase(jugador, args, true);
             default -> { return false; }
         }
         return true;
@@ -167,6 +171,8 @@ public final class ComandosSencillos extends JavaPlugin implements TabExecutor, 
         String nombre = comando.getName();
         if (nombre.equals("bando")) {
             if (emisor.isOp()) opciones.addAll(bandos.completar(args));
+        } else if (nombre.equals("setbase") || nombre.equals("delbase")) {
+            if (args.length == 1 && emisor.isOp()) opciones.addAll(bandos.ids());
         } else if (args.length == 1 && (nombre.equals("home") || nombre.equals("delhome"))
                 && emisor instanceof Player p) {
             opciones.addAll(casas.nombres(p));

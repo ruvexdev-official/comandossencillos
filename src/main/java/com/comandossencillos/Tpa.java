@@ -23,12 +23,14 @@ final class Tpa implements Listener {
 
     private final ComandosSencillos plugin;
     private final Teletransporte tp;
+    private final Bandos bandos;
     /** Una solicitud saliente por jugador (clave = quien la envía). */
     private final Map<UUID, Solicitud> solicitudes = new LinkedHashMap<>();
 
-    Tpa(ComandosSencillos plugin, Teletransporte tp) {
+    Tpa(ComandosSencillos plugin, Teletransporte tp, Bandos bandos) {
         this.plugin = plugin;
         this.tp = tp;
+        this.bandos = bandos;
     }
 
     boolean pedir(Player yo, String[] args, boolean aqui) {
@@ -40,7 +42,23 @@ final class Tpa implements Listener {
             error(yo, "No puedes enviarte una solicitud a ti mismo.");
         } else if (plugin.datos().getBoolean("bloqueo." + otro.getUniqueId()) && !yo.isOp()) {
             error(yo, otro.getName() + " no acepta solicitudes.");
+        } else if (!aqui && bandos.mismoBando(yo.getUniqueId(), otro.getUniqueId())) {
+            solicitudes.remove(yo.getUniqueId());
+            ok(yo, "Sois del mismo bando: vas hacia " + otro.getName() + ".");
+            ok(otro, yo.getName() + ", de tu bando, se está teletransportando hacia ti.");
+            UUID destino = otro.getUniqueId();
+            tp.ir(yo, () -> {
+                Player p = Bukkit.getPlayer(destino);
+                return p == null ? null : p.getLocation();
+            });
         } else {
+            boolean mismo = bandos.mismoBando(yo.getUniqueId(), otro.getUniqueId());
+            if (!mismo && bandos.ficha(yo.getUniqueId()) != null) {
+                aviso(yo, otro.getName() + " no pertenece a tu bando.");
+            }
+            if (!mismo && bandos.ficha(otro.getUniqueId()) != null) {
+                aviso(otro, "¡Cuidado! " + yo.getName() + " no pertenece a tu bando.");
+            }
             int segundos = plugin.getConfig().getInt("caducidad-tpa", 60);
             // Se quita primero para que la nueva quede al final (la más reciente).
             solicitudes.remove(yo.getUniqueId());
@@ -56,6 +74,10 @@ final class Tpa implements Listener {
                             .clickEvent(ClickEvent.runCommand("/tpdeny " + yo.getName()))));
         }
         return true;
+    }
+
+    private static void aviso(Player p, String texto) {
+        p.sendMessage(Component.text("⚠ " + texto, NamedTextColor.GOLD));
     }
 
     void responder(Player yo, String[] args, boolean aceptar) {

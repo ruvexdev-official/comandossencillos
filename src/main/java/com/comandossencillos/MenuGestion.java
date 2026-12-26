@@ -21,7 +21,7 @@ final class MenuGestion implements Listener {
     /** Interruptores del menú. */
     private static final List<String> FUNCIONES = List.of(
             "tpa", "tpahere", "tptoggle", "msg", "r",
-            "home", "sethome", "delhome", "spawn", "back");
+            "home", "sethome", "delhome", "spawn", "back", "base");
 
     private static final class Menu implements InventoryHolder {
         private Inventory inventario;
@@ -48,6 +48,7 @@ final class MenuGestion implements Listener {
             String titulo = switch (f) {
                 case "msg" -> "/msg /tell /w";
                 case "home" -> "/home /homes";
+                case "base" -> "/base /setbase /delbase";
                 default -> "/" + f;
             };
             meta.displayName(texto(titulo, activo ? NamedTextColor.GREEN : NamedTextColor.RED));
