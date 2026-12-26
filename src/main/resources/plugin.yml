@@ -1,0 +1,60 @@
+name: ComandosSencillos
+version: 1.0.0
+main: com.comandossencillos.ComandosSencillos
+api-version: '26.1.2'
+description: TPA, mensajes privados, homes y gestión de comandos sin plugin de permisos.
+commands:
+  tpa:
+    usage: "/tpa <jugador>"
+    description: "Pide ir hasta un jugador"
+  tpahere:
+    usage: "/tpahere <jugador>"
+    description: "Pide que un jugador venga contigo"
+  tpaccept:
+    usage: "/tpaccept [jugador]"
+    description: "Acepta una solicitud"
+  tpdeny:
+    usage: "/tpdeny [jugador]"
+    description: "Rechaza una solicitud"
+  tpacancel:
+    usage: "/tpacancel"
+    description: "Cancela tu solicitud"
+  tptoggle:
+    usage: "/tptoggle"
+    description: "Bloquea o permite solicitudes"
+  msg:
+    usage: "/msg <jugador> <mensaje>"
+    description: "Mensaje privado"
+  tell:
+    usage: "/tell <jugador> <mensaje>"
+    description: "Mensaje privado"
+  w:
+    usage: "/w <jugador> <mensaje>"
+    description: "Mensaje privado"
+  r:
+    usage: "/r <mensaje>"
+    description: "Responde al último mensaje"
+  home:
+    usage: "/home [nombre]"
+    description: "Ve a tu casa"
+  sethome:
+    usage: "/sethome [nombre]"
+    description: "Guarda una casa"
+  delhome:
+    usage: "/delhome <nombre>"
+    description: "Borra una casa"
+  homes:
+    usage: "/homes"
+    description: "Lista tus casas"
+  spawn:
+    usage: "/spawn"
+    description: "Ve al spawn"
+  setspawn:
+    usage: "/setspawn"
+    description: "Fija el spawn (OP)"
+  back:
+    usage: "/back"
+    description: "Vuelve a tu posición anterior"
+  gestioncomandos:
+    usage: "/gestioncomandos"
+    description: "Activa o desactiva comandos (OP)"

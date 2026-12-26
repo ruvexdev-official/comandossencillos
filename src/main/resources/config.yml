@@ -1,0 +1,6 @@
+# Segundos sin moverse antes del teletransporte (los OP no esperan). 0 = sin espera
+espera-teletransporte: 3
+# Segundos que dura una solicitud de TPA
+caducidad-tpa: 60
+# Número máximo de casas por jugador (los OP no tienen límite)
+maximo-casas: 3
